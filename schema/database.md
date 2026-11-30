@@ -170,6 +170,11 @@ Improvement tips: `progetto`, `titolo` (max 80 chars), `dettaglio`, `tipo` (`SEO
 "A mano" tips are tasks only the owner can do (DNS, Google Business, GA4 settings). The owner presses
 "L'ho fatto" and the routine verifies it against the data sources (`verifica_manuale`).
 
+Snooze: optional `rimandato_al` (YYYY-MM-DD), written by "Rimanda di una settimana" (today + 7 days) together with
+`rimandato_il`; "Riprendi ora" sets it to an empty string and writes `ripreso_il`. Until that day the tip is hidden
+from the tips list (unless "mostra rimandati" is ticked), from the Board counters and from the continuous cycle;
+from that day it is a normal tip again. The same fields are accepted on `richieste` without a tip.
+
 ## richieste/{auto id}: the button queue
 
 Written by the page, processed by the "run requests" routine. The page needs `write` on this collection;
@@ -245,7 +250,10 @@ jobs that already ran or were switched off show only with "show done". `editor/s
 holds the time of the last refresh. Each row shows how its last run went (running, succeeded, failed) and a
 summary counts jobs running now, done today and failed. "Run again" on a failed job fires it from the page and
 writes `ultimo_esito: in_corso`, `iniziata_il`, `rilanciata_il`, `rilancio_msg`; if the start is refused it
-writes `rilancio_fallito: true` and links the scheduler page of that job. Only list jobs about the sites: the page may be shared by link.
+writes `rilancio_fallito: true` and links the scheduler page of that job. "Rimanda di una settimana" writes
+`rimandata_a` (ISO: the first run at least 7 days after the next one), `prossima_originale`, `rimanda_richiesto_il`
+and fires the `sync-prs` job, which applies it to the real job and writes `rimanda_applicato_il` and
+`rimanda_esito`; "Riprendi ora" writes `rimandata_a: ""` and `rimanda_annulla: true`. Only list jobs about the sites: the page may be shared by link.
 
 ## interventi/{YYYYMMDD-HHMM}-{site_id}-{n}
 

@@ -7,6 +7,20 @@ change to the database schema bumps the minor version, a fix bumps the patch.
 Every change comes from the private dashboard the author uses daily on 4 real sites, generalized before
 it lands here.
 
+## [0.35.0] - 2026-11-30
+
+### Added
+- "Snooze for a week" ("Rimanda di una settimana") on tips, on the Board's manual jobs and on the Run sheet's
+  scheduled jobs. A snoozed tip or job leaves the lists, the Board counters and the continuous cycle for 7 days
+  ("mostra rimandati" shows it again), then comes back by itself; "Riprendi ora" brings it back at once. A
+  snoozed scheduled job skips the runs of the next 7 days: the page fires the sync job, which moves a one-off
+  run or pauses a recurring job until its first run after the snooze.
+
+### Schema
+- `consigli` and `richieste`: optional `rimandato_al` (YYYY-MM-DD), `rimandato_il`, `ripreso_il`.
+- `schedule`: optional `rimandata_a`, `prossima_originale`, `rimanda_richiesto_il`, `rimanda_annulla`,
+  `rimanda_applicato_il`, `rimanda_esito`.
+
 ## [0.34.0] - 2026-11-28
 
 ### Added
@@ -482,6 +496,7 @@ it lands here.
   schema, dashboard that starts empty, modular data sources (Search Console required), deploy examples
   for Firebase, Netlify, Vercel and FTPS, link checker, secret scan and config validator in CI.
 
+[0.35.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.31.0...v0.32.0

@@ -125,6 +125,13 @@
   .idea .clash { font-size: 12px; color: var(--warn); }
   .idea .acts, .tip .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px dashed var(--line); padding-top: 10px; }
   .tip.done { opacity: .7; }
+  /* Rimandato di una settimana: resta fuori dalle liste e dal ciclo fino alla data. */
+  .tip.rinv { opacity: .75; border-style: dashed; }
+  .btn.rinvia { color: var(--muted); }
+  .odg button.rinvia, .lavagna button.rinvia { font: 500 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; background: transparent; color: var(--paper); opacity: .8; border: 1px solid color-mix(in srgb, var(--paper) 40%, transparent); border-radius: 4px; padding: 4px 8px; cursor: pointer; white-space: nowrap; }
+  .odg button.rinvia:hover, .lavagna button.rinvia:hover { opacity: 1; }
+  .odg .tagc.rinv-t { color: #f59bd5; border-color: #f59bd5; }
+  .odg .scena.rinv .ora { color: #f59bd5; }
   .tip.flash { outline: 3px solid var(--accent); outline-offset: 2px; }
   /* Cartellone: lo stato di ogni pagina (cosa si aspetta, dove sta il lavoro). */
   .cstato { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 4px; font-size: 12px; }
@@ -562,8 +569,8 @@
   </section>
 
   <section class="card" id="consigli">
-    <div class="card-head"><div><h2>Note di redazione</h2><p><b>I consigli per migliorare.</b> Azioni concrete tratte dai dati, dalla più utile. "Applica ora" fa la modifica sul sito: i siti in modalità automatica vengono pubblicati direttamente, gli altri ricevono una bozza da approvare. Sui consigli "a mano" c'è "Sono online, procedi": Claude fa il passo dal browser del tuo PC, dove sei già collegato (per esempio Google Business). Su ogni consiglio: "Spiegami come" scrive qui i passi, "Apri la chat" apre una conversazione solo su quel consiglio, "L'ho fatto" chiede a Claude di verificarlo.</p></div><span class="status" id="cons-stato" aria-live="polite"></span></div>
-    <div class="toolbar"><div class="chips" id="cons-tipo" role="group" aria-label="Filtra per tipo"></div><label><input type="checkbox" id="cons-fatti"> mostra fatti (anche scartati)</label><span id="cons-conta"></span></div>
+    <div class="card-head"><div><h2>Note di redazione</h2><p><b>I consigli per migliorare.</b> Azioni concrete tratte dai dati, dalla più utile. "Applica ora" fa la modifica sul sito: i siti in modalità automatica vengono pubblicati direttamente, gli altri ricevono una bozza da approvare. Sui consigli "a mano" c'è "Sono online, procedi": Claude fa il passo dal browser del tuo PC, dove sei già collegato (per esempio Google Business). Su ogni consiglio: "Rimanda di una settimana" lo toglie dalla lista e dal ciclo continuo per 7 giorni, "Spiegami come" scrive qui i passi, "Apri la chat" apre una conversazione solo su quel consiglio, "L'ho fatto" chiede a Claude di verificarlo.</p></div><span class="status" id="cons-stato" aria-live="polite"></span></div>
+    <div class="toolbar"><div class="chips" id="cons-tipo" role="group" aria-label="Filtra per tipo"></div><label><input type="checkbox" id="cons-fatti"> mostra fatti (anche scartati)</label><label><input type="checkbox" id="cons-rinv"> mostra rimandati</label><span id="cons-conta"></span></div>
     <div class="tips" id="cons-box"><p class="empty">Carico i consigli…</p></div>
   </section>
 
@@ -665,6 +672,7 @@
       <li>I pulsanti (Aggiorna dati, Verifica e consiglia, Applica, Crea pagina ora) mettono il lavoro in coda e lo avviano subito; lo stato accanto al pulsante si aggiorna da solo. Se l'avvio immediato non è disponibile, il lavoro parte al prossimo giro programmato.</li>
       <li>Ogni sito ha una modalità: "auto" pubblica direttamente, "draft" prepara una bozza da approvare.</li>
       <li>"Ordine del giorno" elenca le attività che Claude fa da solo a orari fissi (giro del mattino, report, controlli) e quelle fissate una volta sola, con la prossima esecuzione e l'esito dell'ultima (in corso, riuscita, non riuscita). L'elenco si riallinea ogni 3 ore; "Aggiorna" lo ricontrolla subito e "Rilancia" fa ripartire un'attività non riuscita. Quelle eseguite o spente compaiono solo con "mostra fatti".</li>
+      <li>"Rimanda di una settimana" c'è sui consigli, sui lavori lasciati a mano della Lavagna e sulle attività dell'Ordine del giorno. Un consiglio o un lavoro rimandato sparisce dalle liste e dal ciclo continuo per 7 giorni (lo rivedi con "mostra rimandati"), poi torna da solo; "Riprendi ora" lo riporta subito. Un'attività programmata rimandata salta le esecuzioni dei prossimi 7 giorni e riparte alla prima dopo; il controllo delle attività applica il rinvio entro pochi minuti.</li>
       <li>"Avvia task force" (sulle schede dei siti in Attenzione o Critico, e in fondo a ogni scheda del Polso) segnala un problema grave: Claude apre una sessione dedicata con i numeri della scheda, cerca la causa nei dati, applica subito le correzioni che si fanno dal sito e lascia il resto come consigli. Stato ed esito sono in cima all'Ordine del giorno; le task force chiuse compaiono solo con "mostra fatti". Una sola task force alla volta per sito.</li>
       <li>Note di redazione e Cartellone: le Note di redazione sono la lista di cosa fare (con "Applica ora", e il ciclo continuo le applica da sole); il Cartellone è il tabellone dei risultati pagina per pagina e dice in che stato è ognuna. Quando una pagina ha bisogno di una mossa, la routine la scrive come nota di redazione e il Cartellone la collega; "Applica" nel Cartellone resta solo per le mosse che non sono ancora diventate una nota.</li>
       <li>Per spostare un'uscita cambia la data; per fermarla metti "In pausa". Per cambiarne molte insieme selezionale.</li>
@@ -731,6 +739,8 @@
   const quando = (t) => { if (!t) return ''; const x = new Date(t); if (isNaN(x)) return ''; return x.toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
   const lunedi = (d) => { const x = new Date(d + 'T12:00:00'); const g = (x.getDay() + 6) % 7; x.setDate(x.getDate() - g); return iso(x); };
   const piuGiorni = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return iso(x); };
+  /* Rimandato: campo rimandato_al (AAAA-MM-GG) su consigli e richieste. Fino a quel giorno escluso il lavoro resta fuori da liste, lavagna e ciclo continuo. */
+  const rimandato = (x) => !!(x && x.rimandato_al && String(x.rimandato_al).slice(0, 10) > oggi);
   const prog = (id) => state.progetti.find((p) => p.id === id) || { id, nome: id, colore: 'var(--muted)' };
   const visibile = (pid) => state.filtro === 'tutti' || state.filtro === pid;
   const say = (t) => { $('stato-salvataggio').textContent = t; };
@@ -1149,9 +1159,9 @@
   const linkNota = (c, testo) => { const a = el('a', { href: '#nota-' + c.id, textContent: testo }); a.addEventListener('click', (e) => { e.preventDefault(); vaiNota(c); }); return a; };
   /* Lasciati a mano: le richieste e i consigli "Da fare a mano" o "Da approvare", senza contare due volte lo stesso lavoro. */
   function manoRows() {
-    const rows = state.richieste.filter((q) => aMano(q) && vis(q.progetto)).map((q) => ({ q, c: consiglioDi(q), k: chiSblocca(q) }));
+    const rows = state.richieste.filter((q) => aMano(q) && vis(q.progetto) && !rimandato(q) && !rimandato(consiglioDi(q))).map((q) => ({ q, c: consiglioDi(q), k: chiSblocca(q) }));
     for (const c of state.consigli) {
-      if (!aMano(c) || !vis(c.progetto)) continue;
+      if (!aMano(c) || !vis(c.progetto) || rimandato(c)) continue;
       if (state.richieste.some((q) => q.rif === 'consigli/' + c.id && (aMano(q) || inCorso(q)))) continue;
       const b = String(c.blocco || '').toLowerCase();
       rows.push({ c, k: /^claude/.test(b) ? 'claude' : (RX_CLAUDE.test(c.esito || '') && c.stato !== 'Da approvare') ? 'claude' : bloccoDi(c) });
@@ -1191,6 +1201,19 @@
     }
     return n;
   }
+  /* "Rimanda di una settimana" su un consiglio (o su una richiesta senza consiglio): scrive rimandato_al = oggi + 7 giorni; "Riprendi ora" lo toglie. */
+  async function rinvia(coll, id, on) {
+    const ora = new Date().toISOString();
+    const patch = on ? { rimandato_al: piuGiorni(oggi, 7), rimandato_il: ora, aggiornato_il: ora } : { rimandato_al: '', ripreso_il: ora, aggiornato_il: ora };
+    try { await state.db.collection(coll).doc(id).update(patch); return true; } catch (e) { return false; }
+  }
+  function bottoneRinvia(coll, x, cls) {
+    const on = !rimandato(x);
+    const b = el('button', { type: 'button', className: cls || 'btn sm icon rinvia', textContent: on ? 'Rimanda di una settimana' : 'Riprendi ora', disabled: !state.db || !state.canWrite,
+      title: on ? 'Toglilo dalle liste e dal ciclo continuo fino al ' + dataIt(piuGiorni(oggi, 7)) + ': poi torna da solo' : 'Rimandato fino al ' + dataIt(String(x.rimandato_al).slice(0, 10)) + ': riportalo subito tra le cose da fare' });
+    b.addEventListener('click', async (e) => { e.stopPropagation(); b.disabled = true; b.textContent = on ? 'Rimando…' : 'Riprendo…'; const ok = await rinvia(coll, x.id, on); if (!ok) { b.disabled = false; b.textContent = 'Non salvato: riprova'; } });
+    return b;
+  }
   function rigaZoom({ q, c, r, k, titolo }) {
     const tag = el('span', { className: 'k', textContent: KNOME[k] || k });
     const li = el('li'); li.style.setProperty('--kc', 'var(--k-' + k + ')');
@@ -1216,6 +1239,7 @@
       ln.append(pb);
     }
     if (c && c.id) ln.append(linkNota(c, 'vai al consiglio'));
+    if (!r && k !== 'done' && k !== 'rej' && state.db && state.canWrite && (c || q)) ln.append(c ? bottoneRinvia('consigli', c, 'rinvia') : bottoneRinvia('richieste', q, 'rinvia'));
     if (ln.childNodes.length) li.append(ln);
     return li;
   }
@@ -1338,12 +1362,25 @@
     } catch (e) {}
     return null;
   }
+  /* Attività rimandata: rimandata_a (ISO) = la nuova prossima esecuzione, scritta da "Rimanda di una settimana"; la routine delle PR applica il rinvio all attività vera. */
+  const odgRinv = (r, ora) => Date.parse(r.rimandata_a || '') > ora;
   function prossimaDi(r, ora) {
+    if (odgRinv(r, ora)) return Date.parse(r.rimandata_a);
     const p = Date.parse(r.prossima || '');
     if (!r.una_tantum && r.cron && !(p > ora)) return prossimaCron(r.cron, ora);
     return isNaN(p) ? null : p;
   }
-  const odgFatta = (r, ora) => r.stato === 'Fatta' || r.stato === 'Spenta' || (r.una_tantum && !(Date.parse(r.prossima || '') > ora - 15 * 6e4));
+  const odgFatta = (r, ora) => !odgRinv(r, ora) && (r.stato === 'Fatta' || r.stato === 'Spenta' || (r.una_tantum && !(Date.parse(r.prossima || '') > ora - 15 * 6e4)));
+  async function rinviaOdg(r, on) {
+    const ref = state.db.collection('programmate').doc(r.id), ora = Date.now(), adesso = new Date(ora).toISOString();
+    if (on) {
+      const t = prossimaDi(r, ora) || ora;
+      const nuova = r.una_tantum || !r.cron ? t + 7 * 864e5 : (prossimaCron(r.cron, t + 7 * 864e5 - 6e4) || t + 7 * 864e5);
+      await ref.update({ rimandata_a: new Date(nuova).toISOString(), prossima_originale: r.prossima || new Date(t).toISOString(), rimanda_richiesto_il: adesso, rimanda_annulla: false, rimanda_esito: '' });
+    } else await ref.update({ rimandata_a: '', rimanda_annulla: true, rimanda_richiesto_il: adesso, rimanda_esito: '' });
+    /* Fa girare subito il controllo delle attività, che applica il rinvio; se non parte lo applica al giro delle 3 ore. */
+    if (state.mcp) { try { await state.mcp.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: SYNC_TRIGGER() }); await state.db.collection('editor').doc('stato').update({ programmate_richiesto_il: adesso }); } catch (e) {} }
+  }
   function oraOdg(t, ora) {
     const d = new Date(t), o = new Date(ora);
     const hm = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
@@ -1396,11 +1433,14 @@
       else if (run === 'ko') meta.append(el('span', { className: 'tagc ko-t', textContent: '✕ ultima non riuscita · ' + quando(r.ultima), title: r.nota_esito || '' }));
       else if (!fatta) meta.append(el('span', { className: 'tagc', textContent: 'mai partita finora' }));
       if (fatta) meta.append(el('span', { className: 'tagc', textContent: r.stato === 'Spenta' ? 'spenta' : 'eseguita' }));
+      const rinv = !fatta && odgRinv(r, ora);
+      if (rinv) meta.append(el('span', { className: 'tagc rinv-t', textContent: '⏸ rimandata di una settimana' + (r.rimanda_applicato_il ? '' : ' · in applicazione') }));
       const mid = el('div', {}, [el('div', { className: 'tt', textContent: r.nome || r.id })]);
       if (r.cosa) mid.append(el('div', { className: 'perche', textContent: r.cosa }));
       if (run === 'ko' && r.nota_esito) mid.append(el('div', { className: 'perche', textContent: 'Ultima volta: ' + r.nota_esito }));
       else if (run === 'ok' && r.nota_esito) mid.append(el('div', { className: 'perche', textContent: 'Esito: ' + r.nota_esito }));
       if (r.rilancio_msg && r.rilanciata_il && ora - Date.parse(r.rilanciata_il) < 6 * 3600e3) mid.append(el('div', { className: 'perche', textContent: r.rilancio_msg }));
+      if (r.rimanda_esito && !fatta) mid.append(el('div', { className: 'perche', textContent: r.rimanda_esito }));
       mid.append(meta);
       const o = t ? oraOdg(t, ora) : null;
       const left = el('span', { className: 'ora' }, o ? [document.createTextNode(o.hm), el('small', { textContent: o.g + ' · ' + o.tra })] : [document.createTextNode(fatta ? '—' : '?'), el('small', { textContent: fatta ? (r.stato === 'Spenta' ? 'spenta' : 'fatta') : 'orario non noto' })]);
@@ -1411,9 +1451,14 @@
         azioni.append(b);
         if (r.rilancio_fallito) azioni.append(el('a', { href: 'https://claude.ai/code/routines/' + r.id, target: '_blank', rel: 'noopener', textContent: 'avviala da qui' }));
       }
+      if (!fatta && /^trig_/.test(r.id) && state.db && state.canWrite) {
+        const b = el('button', { type: 'button', className: 'rinvia', textContent: rinv ? 'Riprendi ora' : 'Rimanda di una settimana', title: rinv ? 'Annulla il rinvio: torna al suo orario normale' : 'Salta le esecuzioni dei prossimi 7 giorni e riparte alla prima dopo' });
+        b.addEventListener('click', async () => { b.disabled = true; b.textContent = rinv ? 'Riprendo…' : 'Rimando…'; try { await rinviaOdg(r, !rinv); } catch (e) { b.disabled = false; b.textContent = 'Non salvato: riprova'; } });
+        azioni.append(b);
+      }
       const chat = [r.ultima_chat, r.chat].find((u) => u && /^https:\/\/claude\.ai\//.test(u));
       if (chat) azioni.append(el('a', { href: chat, target: '_blank', rel: 'noopener', textContent: 'apri la chat' }));
-      return el('li', { className: 'scena' + (fatta ? ' fatta' : '') + (o && o.presto && !fatta ? ' presto' : '') }, [left, mid, azioni]);
+      return el('li', { className: 'scena' + (fatta ? ' fatta' : '') + (rinv ? ' rinv' : '') + (o && o.presto && !fatta && !rinv ? ' presto' : '') }, [left, mid, azioni]);
     };
     const rigaTf = (q, fatta) => {
       const meta = el('div', { className: 'meta' });
@@ -1553,7 +1598,7 @@
     const n = oggiQ.length;
     $('ciclo-n').textContent = String(n); $('ciclo-max').textContent = 'di ' + CICLO_MAX + ' oggi';
     $('ciclo-bar').replaceChildren(...Array.from({ length: CICLO_MAX }, (_, i) => el('i', { className: i < n ? 'on' : '' })));
-    const auto = state.consigli.filter((c) => c.stato === 'Da fare' && c.come !== 'A mano' && !state.richieste.some((q) => q.rif === 'consigli/' + c.id && inCorso(q)))
+    const auto = state.consigli.filter((c) => c.stato === 'Da fare' && c.come !== 'A mano' && !rimandato(c) && !state.richieste.some((q) => q.rif === 'consigli/' + c.id && inCorso(q)))
       .sort((a, b) => (punteggio(b) - punteggio(a)) || String(a.creato_il || '').localeCompare(String(b.creato_il || '')));
     const d = $('ciclo-d');
     if (!on) d.textContent = 'Spento: Claude lavora solo sui pulsanti che premi e sul giro programmato.';
@@ -1608,13 +1653,14 @@
     const out = [];
     for (const c of state.consigli) {
       const k = 'r:consigli/' + c.id, r = per.get(k); per.delete(k);
+      if (rimandato(c) && !(r && inCorso(r.q))) continue;
       let x = c;
       /* La richiesta conta solo se è ancora aperta: un consiglio Da fare con l ultima richiesta già chiusa resta da fare. */
       if (r && c.stato !== 'Fatto' && c.stato !== 'Scartato' && c.stato !== 'Da fare a mano' && r.q.stato !== 'Fatto' && r.q.stato !== 'Annullata') x = Object.assign({}, r.q, { titolo: c.titolo });
       else if (c.stato === 'Da fare a mano' && r) x = Object.assign({}, c, { esito: c.esito || r.q.esito, blocco: c.blocco || r.q.blocco });
       out.push({ progetto: c.progetto, titolo: c.titolo, k: classe(x), link: (r && r.q.sessione) || '', c, q: r && r.q });
     }
-    for (const { q } of per.values()) out.push({ progetto: q.progetto || 'tutti', titolo: (TIPO_NOME[q.tipo] || q.tipo) + (q.testo ? ': ' + q.testo : ''), k: classe(q), link: q.sessione || '', q });
+    for (const { q } of per.values()) if (!rimandato(q)) out.push({ progetto: q.progetto || 'tutti', titolo: (TIPO_NOME[q.tipo] || q.tipo) + (q.testo ? ': ' + q.testo : ''), k: classe(q), link: q.sessione || '', q });
     return out.filter((x) => !x.progetto || x.progetto === 'tutti' || visibile(x.progetto));
   }
   function uscite() {
@@ -1760,7 +1806,7 @@
         c.append(el('div', { className: 'l small', textContent: 'Cosa dicono i numeri' }));
         c.append(el('ul', { className: 'notes' }, s.note.map((t) => el('li', {}, [el('span', { textContent: t })]))));
       }
-      const top = state.consigli.filter((x) => x.progetto === p.id && !['Fatto', 'Scartato'].includes(x.stato) && x.come !== 'A mano').sort((a, b) => (punteggio(b) - punteggio(a)) || ((IMP[a.impatto] ?? 3) - (IMP[b.impatto] ?? 3))).slice(0, 3);
+      const top = state.consigli.filter((x) => x.progetto === p.id && !['Fatto', 'Scartato'].includes(x.stato) && x.come !== 'A mano' && !rimandato(x)).sort((a, b) => (punteggio(b) - punteggio(a)) || ((IMP[a.impatto] ?? 3) - (IMP[b.impatto] ?? 3))).slice(0, 3);
       if (top.length) {
         c.append(el('div', { className: 'l small', textContent: 'Cosa facciamo adesso' }));
         c.append(el('ul', { className: 'notes' }, top.map((x) => el('li', {}, [el('b', { textContent: x.titolo }), azione('Applica ora', 'applica_consiglio', { progetto: x.progetto, rif: 'consigli/' + x.id, testo: x.titolo }, (q) => q.rif === 'consigli/' + x.id, { primary: x.stato !== 'Da fare a mano', costo: stima(x.sforzo, 'applica_consiglio') }), segnaFatto(x)]))));
@@ -1822,22 +1868,24 @@
     const recente = (r) => r.stato === 'Fatto' && r.aggiornato_il && (Date.now() - new Date(r.aggiornato_il).getTime()) < DUE_GIORNI;
     const aperti = (r) => !['Fatto', 'Scartato'].includes(r.stato);
     /* Senza la spunta si vedono solo i consigli aperti: i fatti spariscono subito. */
-    const inLista = (r) => aperti(r);
+    const inLista = (r) => aperti(r) && (!rimandato(r) || state.consRinv);
     /* In cima solo le verifiche di Claude sui lavori che hai segnato tu; poi i consigli aperti per priorità, poi i fatti di recente. */
     const verificato = (r) => recente(r) && /^Verificato/.test(r.esito || '');
     const tutti = state.consigli.filter((r) => visibile(r.progetto));
     const rows = tutti.filter((r) => (!state.consTipo || r.tipo === state.consTipo) && (state.consFatti || inLista(r)))
-      .sort((a, b) => (inLista(b) - inLista(a)) || (verificato(b) - verificato(a)) || (aperti(b) - aperti(a)) || (punteggio(b) - punteggio(a)) || ((IMP[a.impatto] ?? 3) - (IMP[b.impatto] ?? 3)) || ((prog(a.progetto).ordine || 0) - (prog(b.progetto).ordine || 0)));
+      .sort((a, b) => (inLista(b) - inLista(a)) || (rimandato(a) - rimandato(b)) || (verificato(b) - verificato(a)) || (aperti(b) - aperti(a)) || (punteggio(b) - punteggio(a)) || ((IMP[a.impatto] ?? 3) - (IMP[b.impatto] ?? 3)) || ((prog(a.progetto).ordine || 0) - (prog(b.progetto).ordine || 0)));
     const nAperti = tutti.filter(aperti).length;
-    $('cons-conta').textContent = nAperti + ' da fare · ' + (tutti.length - nAperti) + ' fatti o scartati';
+    const nRinv = tutti.filter((r) => aperti(r) && rimandato(r)).length;
+    $('cons-conta').textContent = (nAperti - nRinv) + ' da fare · ' + (nRinv ? nRinv + (nRinv === 1 ? ' rimandato' : ' rimandati') + ' di una settimana · ' : '') + (tutti.length - nAperti) + ' fatti o scartati';
     if (!rows.length) { box.append(el('p', { className: 'empty', textContent: state.consigli.length ? 'Nessun consiglio con questo filtro.' : 'I consigli arrivano con "Verifica e consiglia".' })); return; }
     for (const r of rows) {
       const p = prog(r.progetto);
       const rq = ultima((x) => x.rif === 'consigli/' + r.id);
-      const c = el('article', { className: 'tip' + (aperti(r) || recente(r) ? '' : ' done'), id: 'nota-' + r.id }); c.style.setProperty('--c', p.colore);
+      const c = el('article', { className: 'tip' + (aperti(r) || recente(r) ? '' : ' done') + (aperti(r) && rimandato(r) ? ' rinv' : ''), id: 'nota-' + r.id }); c.style.setProperty('--c', p.colore);
       const meta = el('div', { className: 'meta' }, [sito(p), tag(r.tipo || 'SEO', true), el('span', { className: 'pill ' + (r.impatto === 'Alto' ? 'bad' : r.impatto === 'Medio' ? 'warn' : 'muted'), textContent: 'impatto ' + (r.impatto || '—').toLowerCase() }), el('span', { className: 'pill muted', textContent: 'sforzo ' + (r.sforzo || 'medio').toLowerCase() }), el('span', { textContent: r.come === 'A mano' ? 'a mano' : 'automatico' })]);
       if (aperti(r) && punteggio(r) >= 3) meta.prepend(el('span', { className: 'pill ok', textContent: '★ Priorità alta' }));
       if (r.stato && r.stato !== 'Da fare') meta.append(el('span', { className: 'pill ' + (RQ_CLS[r.stato] || 'muted'), textContent: r.stato }));
+      if (aperti(r) && rimandato(r)) meta.append(el('span', { className: 'pill muted', textContent: 'rimandato al ' + dataIt(String(r.rimandato_al).slice(0, 10)) }));
       c.append(meta, el('h3', { textContent: r.titolo }), el('p', { className: 'why', textContent: r.dettaglio || '' }));
       /* Esito ben visibile: cosa ha fatto o verificato Claude l'ultima volta. */
       let titolo = '', testo = r.esito || '', col = 'var(--muted)';
@@ -1866,6 +1914,7 @@
         acts.append(segnaFatto(r));
         acts.append(apriChat(r, campi));
         acts.append(azione('Spiegami come', 'spiega_consiglio', campi, mio, { statusId: 'cons-stato', noBadge: true, again: 'Spiegami di nuovo' }));
+        acts.append(bottoneRinvia('consigli', r));
         const no = el('button', { className: 'btn sm icon', type: 'button', textContent: 'Scarta', disabled: !state.canWrite });
         no.addEventListener('click', async () => { no.disabled = true; try { await state.db.collection('consigli').doc(r.id).update({ stato: 'Scartato', aggiornato_il: new Date().toISOString() }); } catch (e) { no.disabled = false; $('cons-stato').textContent = 'Non salvato: riprova.'; } });
         acts.append(no);
@@ -1882,6 +1931,7 @@
     }
   }
   $('cons-fatti').addEventListener('change', (e) => { state.consFatti = e.target.checked; renderConsigli(); });
+  $('cons-rinv').addEventListener('change', (e) => { state.consRinv = e.target.checked; renderConsigli(); });
 
   /* ---------- Calendario ---------- */
   async function salva(id, patch) {

@@ -41,6 +41,14 @@ First read `editor/stato`: if `programmate_richiesto_il` is less than 20 minutes
    chat (optional link), aggiornato_il. Update only what changed; set `Fatta` on rows whose job no longer
    exists. A row the dashboard marked `in_corso` with `rilanciata_il` (the "Run again" button) stays `in_corso`
    until the new run shows up (3 hours at most); when you write the real result, delete `rilancio_msg`.
+   Snoozed jobs (the "Rimanda di una settimana" button): a row with `rimandata_a` in the future must not run
+   before that time. If your scheduler lets you edit jobs, apply it: one-off → move its run time to rimandata_a;
+   recurring → disable it until the next cron run after now is rimandata_a or later, then enable it again. Write
+   rimanda_applicato_il = now and rimanda_esito = one sentence; if the scheduler refuses, say in rimanda_esito
+   that the owner has to pause it by hand. While rimandata_a is in the future keep stato `Attiva` and do not
+   overwrite prossima, rimandata_a or prossima_originale. When rimandata_a has passed, make sure the job is
+   enabled and delete the snooze fields. `rimanda_annulla: true` ("Riprendi ora"): enable the job again (one-off:
+   back to prossima_originale if still in the future) and delete the snooze fields.
    Then update `editor/stato` with only `programmate_controllo_il` = now (ISO).
 6. Always, at the end: update `editor/stato` with only `pr_controllo_il` = now (ISO). The dashboard shows
    it as the last check time.

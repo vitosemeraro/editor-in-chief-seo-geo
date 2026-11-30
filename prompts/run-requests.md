@@ -254,7 +254,9 @@ schedule and found nothing queued), before the final message:
    go on to step 4.
 4. Pick from `consigli` the advice with stato `Da fare`, come `Automatico`, no open request naming it in rif,
    highest priority (impact divided by effort: Alto=3, Medio=2, Basso=1; ties go to the oldest). Skip advice
-   that waits for external data not out yet.
+   that waits for external data not out yet, and advice (or requests) with `rimandato_al` after today: the owner
+   snoozed it for a week from the dashboard. A queued request on a snoozed tip (the owner pressed a button) is
+   worked normally and clears `rimandato_al` on the tip.
 5. Create the request (op set, doc_id "<advice id>-ciclo"): tipo `applica_consiglio`, progetto, rif
    "consigli/<id>", testo = advice title, stato `In coda`, creata_il = now, origine `ciclo`. Then call
    fire_trigger once on `editor.trigger_id`, with no extra text.

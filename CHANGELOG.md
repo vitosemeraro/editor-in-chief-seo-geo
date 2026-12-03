@@ -7,6 +7,22 @@ change to the database schema bumps the minor version, a fix bumps the patch.
 Every change comes from the private dashboard the author uses daily on 4 real sites, generalized before
 it lands here.
 
+## [0.36.0] - 2026-12-03
+
+### Added
+- The OpenSEO credit balance is always in view: a chip in the sticky top bar (red at 0, amber under 100) and
+  a "Crediti OpenSEO" box on the slate with the time it was read and what still works. At 0, Search Console
+  and Google Analytics keep working; keyword research, SERP reads and AI-visibility checks stop until the
+  balance is topped up. Born from an evening of sessions that hit a zero balance one by one, while the number
+  sat only in a line at the bottom of the work log.
+
+### Changed
+- `prompts/run-requests.md`: every job writes `crediti_openseo_residui` and `crediti_letti_il` to `stato`
+  when it closes, even if it used no credits, so the balance on the dashboard is never older than the last job.
+
+### Schema
+- `stato.crediti_letti_il` is now documented as the reading time shown next to the balance.
+
 ## [0.35.0] - 2026-11-30
 
 ### Added
@@ -496,6 +512,7 @@ it lands here.
   schema, dashboard that starts empty, modular data sources (Search Console required), deploy examples
   for Firebase, Netlify, Vercel and FTPS, link checker, secret scan and config validator in CI.
 
+[0.36.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.32.0...v0.33.0

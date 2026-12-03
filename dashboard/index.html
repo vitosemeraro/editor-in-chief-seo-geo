@@ -205,6 +205,7 @@
     .rec, .prc { margin-left: auto; }
     .prc:not([hidden]) + .rec { margin-left: 0; }
     .rec + .burger { margin-left: 0; }
+    .crc ~ .rec { margin-left: 0; }
     .menu { display: none; position: absolute; left: 0; right: 0; top: calc(var(--nav-h) + 7px); flex-direction: column; gap: 0; background: var(--ink); padding: 6px max(16px, env(safe-area-inset-left, 0px)) 14px; border-bottom: 3px solid var(--accent); max-height: calc(100vh - var(--nav-h) - 7px); overflow-y: auto; box-shadow: 0 18px 30px rgba(0, 0, 0, .25); }
     .menu.open { display: flex; }
     .menu a { font-size: 20px; padding: 11px 6px; border-bottom: 1px solid color-mix(in srgb, var(--paper) 12%, transparent); border-radius: 0; }
@@ -284,6 +285,16 @@
   .montaggio .mont-f { font-size: 12.5px; opacity: .8; margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
   .montaggio .scena.fatta { opacity: .55; }
   .prc[hidden] { display: none; }
+  /* Crediti OpenSEO: sempre in vista, nel menu e nella Lavagna. Rosso a zero, arancio sotto 100. */
+  .crc i { background: var(--crc, #7d756a); border-radius: 2px; }
+  .crc.zero i { box-shadow: 0 0 0 3px rgba(255, 75, 58, .3); }
+  .crc b { font-weight: 500; color: var(--crc, inherit); }
+  .crc .lw { margin-right: 5px; }
+  @media (max-width: 560px) { .crc .lw { display: none; } }
+  .crediti { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; align-items: center; border: 2px solid var(--crc, #7d756a); border-radius: 8px; padding: 10px 14px; background: color-mix(in srgb, var(--crc, #7d756a) 8%, transparent); }
+  .crediti .n { font: 800 48px/0.9 var(--font-display); color: var(--crc, var(--paper)); font-variant-numeric: tabular-nums; min-width: 1.2em; }
+  .crediti .t { font: 800 20px/1.05 var(--font-display); text-transform: uppercase; letter-spacing: .03em; }
+  .crediti .d { font-size: 12.5px; opacity: .82; margin-top: 2px; overflow-wrap: anywhere; }
 
   /* Ordine del giorno: le attività programmate (routine fisse e una tantum) con la prossima esecuzione. */
   .odg { background: var(--ink); color: var(--paper); border-radius: var(--r); border-left: 6px solid #7fb7ff; padding: 12px 16px; display: grid; gap: 8px; }
@@ -466,6 +477,7 @@
       <li><a href="#interazioni" data-go="interazioni"><span class="n">11</span>In sala</a></li>
       <li><a href="#costi" data-go="costi"><span class="n">&euro;</span>Budget</a></li>
     </ul>
+    <a class="rec crc" id="crc" href="#lavagna" data-go="lavagna" title="Crediti OpenSEO"><i></i><span><span class="lw">OpenSEO</span><b id="crc-n">—</b> cr</span></a>
     <a class="rec prc" id="prc" href="#montaggio" data-go="montaggio" hidden><i></i><span>0 PR</span></a>
     <a class="rec" id="rec" href="#sigira" data-go="sigira" aria-live="polite"><i></i><span>pronto</span></a>
     <button class="burger" type="button" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Apri il menu"><span></span></button>
@@ -513,6 +525,7 @@
         <div><div class="t">Ciclo continuo</div><div class="d" id="ciclo-d">Quando la coda è vuota Claude prende da solo il consiglio automatico più utile e lo applica, poi riparte.</div></div>
         <div class="cnt"><b id="ciclo-n">0</b><small id="ciclo-max">di 12 oggi</small><div class="bar" id="ciclo-bar"></div></div>
       </div>
+      <div class="crediti" id="crediti"><span class="n" id="cred-n">—</span><div><div class="t">Crediti OpenSEO</div><div class="d" id="cred-d">Il saldo arriva con il prossimo giro.</div></div></div>
       <div class="mano" id="mano">
         <div class="mano-top"><span class="tot" id="mano-tot">0</span><span class="tl">lavori lasciati a mano</span><span class="ts">Chi le sblocca: quelle che Claude può chiudere da solo, quelle che aspettano il tuo PC acceso, quelle che aspettano una tua decisione e quelle ferme per un blocco esterno.</span></div>
         <div class="film" id="mano-film" role="img"></div>
@@ -678,6 +691,7 @@
       <li>Per spostare un'uscita cambia la data; per fermarla metti "In pausa". Per cambiarne molte insieme selezionale.</li>
       <li>"Conversioni previste" su ogni sito è una stima per i prossimi 30 giorni: visite previste da Cloudflare per un tasso di conversione. Dove il sito non misura ancora le conversioni il tasso è un riferimento di settore dichiarato; quando arrivano dati reali da Google Analytics pesano sempre di più. Dove ci sono i lead veri contati a mano (WhatsApp, modulo, portali, senza spam e test) il tasso parte da quelli e non dai clic sui pulsanti, con sotto la riga "Lead veri 28 gg" e le prenotazioni. È sempre un intervallo, con l'affidabilità accanto.</li>
       <li>CTR = clic diviso impressioni su Google negli ultimi 28 giorni, sempre "contro" i 28 giorni prima (verde se migliora, rosso se peggiora). Nel Polso c'è anche la lettura: se il CTR è basso per la posizione vanno riscritti title e description; se scende perché la posizione è peggiorata conta salire, non i titoli. Nel Cartellone il CTR in rosso segna le pagine in prima pagina che prendono pochi clic. Dove la routine li scrive compaiono anche il "CTR senza USA" (impressioni USA tolte: sono traffico di tool con 0 clic) e il "CTR in prima pagina" (solo pagine in posizione 1-10); se gli USA superano il 30% delle impressioni la scheda lo dice.</li>
+      <li>I crediti OpenSEO sono sempre in vista: nel menu in alto (numero rosso a zero, arancio sotto 100) e nella Lavagna, con l'ora della lettura. Ogni giro di Claude li rilegge e li scrive; a zero Search Console e Google Analytics continuano a funzionare, si fermano ricerche di parole chiave, risultati Google e controlli della visibilità AI.</li>
       <li>Stato di salute, parole chiave e idee si aggiornano dalle fonti dati attive in configurazione (Search Console come base; Analytics, Cloudflare, visibilità AI opzionali). Le idee e i consigli che scarti non tornano.</li>
     </ul>
   </section>
@@ -874,6 +888,26 @@
     $('rec').title = n ? 'Claude sta lavorando su ' + n + (n === 1 ? ' richiesta' : ' richieste') : 'Nessun lavoro in corso';
     const np = state.progetti.length;
     $('ciak-data').textContent = 'Editor-in-Chief · ' + new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' · ' + (np ? np + ' siti' : 'tutti i siti');
+  }
+  /* Crediti OpenSEO sempre in vista: saldo e ora della lettura dal documento stato (crediti_openseo_residui, crediti_letti_il),
+     scritti da ogni giro con whoami; se il documento geo ha una lettura più recente vale quella. */
+  function renderCrediti() {
+    const st = state.editor.find((d) => d.id === 'stato') || {}, g = state.editor.find((d) => d.id === 'geo') || {};
+    let n = st.crediti_openseo_residui, t = st.crediti_letti_il || '';
+    if (g.crediti != null && (n == null || String(g.verificato_il || '') > String(t))) { n = g.crediti; t = g.verificato_il || t; }
+    const v = n != null && n !== '' && !isNaN(Number(n)) ? Number(n) : null;
+    const col = v == null ? '#7d756a' : v <= 0 ? '#ff6b57' : v < 100 ? '#ffb84d' : '#5fd49a';
+    const vecchio = t && Date.now() - Date.parse(t) > 2 * 864e5;
+    const chip = $('crc'); chip.style.setProperty('--crc', col); chip.classList.toggle('zero', v != null && v <= 0);
+    $('crc-n').textContent = v == null ? '—' : fmt(v);
+    chip.title = 'Crediti OpenSEO: ' + (v == null ? 'non ancora letti' : fmt(v)) + (t ? ' · letti ' + quando(t) : '');
+    $('crediti').style.setProperty('--crc', col);
+    $('cred-n').textContent = v == null ? '—' : fmt(v);
+    const parti = [t ? 'Letti ' + quando(t) + (vecchio ? ' (lettura vecchia: si aggiorna al prossimo giro).' : '.') : 'Non ancora letti: arrivano con il prossimo giro.'];
+    if (v != null) parti.push(v <= 0 ? 'Search Console e Google Analytics funzionano lo stesso. Ferme finché non ricarichi: ricerche di parole chiave, risultati Google (SERP) e controlli della visibilità AI.'
+      : v < 100 ? 'Quasi finiti: bastano per poche ricerche di parole chiave; i controlli della visibilità AI costano circa 40 crediti a sito.'
+      : 'Bastano per ricerche di parole chiave e letture dei risultati Google. Search Console e Google Analytics non consumano crediti.');
+    $('cred-d').textContent = parti.join(' ');
   }
   $('agg-btn').addEventListener('click', async () => {
     const b = $('agg-btn'); b.disabled = true; b.textContent = 'Metto in coda…';
@@ -2492,7 +2526,7 @@
   });
 
   function renderAll() {
-    renderVista(); renderCosti(); renderFiltro(); renderAggiorna(); renderSigira(); renderPr(); renderOdg(); renderSiti(); renderLavagna(); renderSalute(); renderConsigli(); renderIdee(); renderCalToolbar(); renderPiano(); renderKeyword(); renderPagine(); renderAi(); renderLog(); renderInterazioni();
+    renderVista(); renderCosti(); renderFiltro(); renderAggiorna(); renderCrediti(); renderSigira(); renderPr(); renderOdg(); renderSiti(); renderLavagna(); renderSalute(); renderConsigli(); renderIdee(); renderCalToolbar(); renderPiano(); renderKeyword(); renderPagine(); renderAi(); renderLog(); renderInterazioni();
     const sel = $('add-progetto');
     if (sel.options.length !== state.progetti.length) { sel.replaceChildren(); for (const p of state.progetti) sel.append(el('option', { value: p.id, textContent: p.nome })); }
     if (state.filtro !== 'tutti') sel.value = state.filtro;

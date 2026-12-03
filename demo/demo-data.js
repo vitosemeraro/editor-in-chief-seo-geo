@@ -19,7 +19,7 @@
   const db = {};
   const put = (col, id, doc) => { (db[col] = db[col] || new Map()).set(id, doc); };
 
-  put('editor', 'stato', { ultimo_aggiornamento: new Date(now - 3 * 36e5).toISOString(), crediti_openseo_residui: 1840 });
+  put('editor', 'stato', { ultimo_aggiornamento: new Date(now - 3 * 36e5).toISOString(), crediti_openseo_residui: 1840, crediti_letti_il: new Date(now - 3 * 36e5).toISOString() });
   put('editor', 'config', { trigger_id: '' });
 
   for (const s of sites) {

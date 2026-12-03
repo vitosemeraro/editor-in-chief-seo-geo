@@ -35,7 +35,7 @@ One per site, synced from `sites[]` in the config.
 | stato | programmate_richiesto_il | set by "Refresh" on the run sheet; sync-prs then does only step 5d |
 | stato | ultimo_aggiornamento | ISO time of the last data refresh |
 | stato | fonti_saltate | list of sources not read in the last run, with reason |
-| stato | crediti_openseo_residui, crediti_letti_il | optional, if OpenSEO is used |
+| stato | crediti_openseo_residui, crediti_letti_il | optional, if OpenSEO is used: credit balance and ISO time it was read; shown at all times in the top bar and on the slate (red at 0, amber under 100). Falls back to `geo.crediti` / `geo.verificato_il` when that reading is newer |
 | stato | ciclo_attivo, ciclo_cambiato_il | continuous-cycle switch from the slate (missing = on); see prompts/run-requests.md 1c |
 | stato | ciclo_tetto_giorno, esperimenti_tetto_giorno, quota_settimana_pct, quota_letta_il | optional overrides of the daily cycle caps and the share of the weekly AI plan used (1c step 3) |
 | quota | attiva, max_notte, max_settimana | spare-capacity switch and caps, editable by the owner |

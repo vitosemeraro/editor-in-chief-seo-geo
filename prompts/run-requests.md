@@ -80,7 +80,9 @@ Then work on that request only:
    link and finita_il. Then write the usage as the difference from the starting points:
    `costo_usd` (2 decimals), `token_output`, `token_totali` (input + output + cache read + cache write),
    `crediti_openseo` (0 if none). Update `editor/stato` with `crediti_openseo_residui` and
-   `crediti_letti_il`. The dashboard uses these numbers for the real cost of each job, the estimate on
+   `crediti_letti_il` (ISO time of the reading), even when the job used no credits, and do the same in any
+   other routine that reads the balance: the dashboard shows it at all times in the top bar and on the
+   slate. The dashboard uses these numbers for the real cost of each job, the estimate on
    every button and the spend per site.
 4. Update the linked document as described for the type.
 5. Who unblocks a job left to the owner. Whenever you close a request or an advice with `Da fare a mano` or

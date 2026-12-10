@@ -50,14 +50,34 @@ For each site in the config:
 Every request runs in its own session, so the dashboard's "open the chat" link leads to a conversation
 about that request only.
 
-**Started from the schedule:** first read `editor/stato`. If `ultimo_aggiornamento` is more than 20 hours
-old, create `all-<YYYYMMDD>-data` (tipo `aggiorna_dati`, progetto "tutti", stato `In coda`, origine
-`mattina`) and call fire_trigger once for it, so the numbers are fresh every morning. Then do not take requests here. For each request `In coda` for more than 10
-minutes, call fire_trigger on `editor.trigger_id` with no extra text (one call per request, at most 10),
-so that each one gets its own session. Then go to step 2.
+**Who you are: the scheduled run or a request session.** Every session gets the same prompt, so a session
+fired by the scheduled run cannot tell from the prompt that it is not the scheduled run itself. If it
+believes it is, it fires more sessions, those fire more, and after about 5 quick calls fire_trigger answers
+"temporarily unavailable": requests then stay "started" with no session behind them. Decide the role with a
+lock in the database:
+- Only within the first hour after the routine's scheduled time (owner's time zone), try to create
+  `editor/run-<YYYYMMDD>` with op set and **no** if_version (fields creato_il, sessione). If the write
+  succeeds, you are the scheduled run. If it is refused because the document exists, another session took
+  today's run.
+- Otherwise you are a request session: take one request (below) and skip steps 2 and 3, even if you think
+  you started from the schedule.
 
-**Started from a button (or by hand):** query `richieste` with stato `In coda`, oldest first. If the
-message that started you names a request id, start from it. Take **one** request: the first you manage
+**Scheduled run:** first read `editor/stato`. If `ultimo_aggiornamento` is more than 20 hours
+old, create `all-<YYYYMMDD>-data` (tipo `aggiorna_dati`, progetto "tutti", stato `In coda`, origine
+`mattina`). Then do not take requests here. Start **at most 3** sessions with fire_trigger on
+`editor.trigger_id`, no extra text, one per takeable queued request, with `sleep 20` between calls. Do not
+start one per request: the sessions themselves start the rest (step 1d). If fire_trigger fails, wait 60
+seconds, retry once, then stop trying. Then go to step 2.
+
+**Request session (started by a button, by another session or by hand):** query `richieste` with stato
+`In coda`: first those with `rilanciata_il` (the owner pressed Restart, newest first), then the others
+oldest first. If the message that started you names a request id, start from it. Skip requests with
+`non_prima_del` (YYYY-MM-DD) after today: they wait for that date and start by themselves then. If the
+linked tip has `non_prima_del` after today, copy it onto the request with passo "Waiting: starts on
+<date>", leave it `In coda` and move on (do not cancel it). If the linked tip is already `Fatto` or
+`Scartato`, close the request `Fatto` ("Already closed"). Never touch `Annullata` requests (Cancel button).
+Paid campaigns (ads or any spend) are never executed from a request: close it `Da fare a mano` with
+blocco `decisione`. Take **one** request: the first you manage
 to set `In lavorazione` (if the update fails on if_version, another session took it: try the next).
 As soon as you have it:
 - rename the session or thread with the request title (or the title of the linked tip or keyword),
@@ -99,8 +119,9 @@ Then work on that request only:
    `Fatto` on its linked requests (rif = "consigli/<id>") still `Da fare a mano` or `Da approvare`. When you
    close the last request of an advice as `Fatto` and the work is complete, close the advice too. At the
    start of every run, close the `Da fare a mano` requests whose advice is already `Fatto` or `Scartato`.
-7. Interrupted sessions. At the start of every run, find requests `In coda` or `In lavorazione` unchanged for
-   more than 24 hours (iniziata_il, avviata_il or creata_il). Check whether the work actually landed (commit,
+7. Interrupted sessions. At the start of every run, find requests `In lavorazione` with no news for more
+   than 3 hours (iniziata_il, rilanciata_il) and requests `In coda` without a future `non_prima_del`
+   unchanged for more than 24 hours (rilanciata_il, avviata_il or creata_il). Check whether the work actually landed (commit,
    live page, link): if yes close it `Fatto` with esito "Resumed: the work was already published"; if not,
    put it back `In coda` with passo "Resumed after interruption". The dashboard shows them as "maybe stuck".
 8. Pull requests to merge. Whenever you open a pull request (also when a direct push to the default branch is
@@ -224,13 +245,26 @@ session of its own.
      `task_force_il` and `task_force_esito` on `salute/<site>`. The dashboard shows status and result at the
      top of the Run sheet.
 
+## 1d) Pass the baton (always, after closing your request)
+
+The queue must drain by itself, without the owner pressing anything:
+1. Re-read `richieste` and count takeable `In coda` requests: no `non_prima_del` after today, and no
+   `avviata_il` or `rilanciata_il` in the last 10 minutes (those already have a session starting).
+2. If there is at least one, start ONE session with fire_trigger on `editor.trigger_id` (no extra text)
+   and write on the oldest avviata_il = now, passo "Started: the session begins shortly". If more than 3
+   are waiting and fewer than 3 are `In lavorazione`, start a second one after `sleep 20`. Never more than 2.
+3. If fire_trigger fails, `sleep 60` and retry once. If it fails again, write avvio_fallito `tool_error`
+   and passo "Queued: the next session or the scheduled run takes it".
+
 ## 1c) Continuous cycle (only if editor.continuous_cycle is true)
 
 The work keeps going without the owner pushing it. When your request is closed (or you started from the
 schedule and found nothing queued), before the final message:
-1. If `editor/stato.ciclo_attivo` is `false` (the switch on the dashboard slate), skip this section.
-2. Query `richieste`: if any request is `In coda`, or `In lavorazione` for less than 2 hours, do nothing:
-   another session is already moving.
+1. If `editor/stato.ciclo_attivo` is `false` (the switch on the dashboard slate), skip this section
+   (but still do step 1d: requests the owner queued must always drain).
+2. First do step 1d. Then query `richieste`: if any takeable request is `In coda`, or one is
+   `In lavorazione` for less than 2 hours, do not create cycle requests: the queue comes first and step 1d
+   already restarted it.
 3. Count today's requests with `origine: "ciclo"` (in the owner's time zone). The cap is
    `editor/stato.ciclo_tetto_giorno` if set (the owner can raise it when there is spare plan quota),
    otherwise `editor.cycle_daily_cap` (default 12). If the count reaches it, stop. Weekly quota margin: if

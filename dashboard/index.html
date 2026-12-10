@@ -255,6 +255,14 @@
   @media (prefers-reduced-motion: reduce) { .sigira-h b i { animation: none; } }
   .sigira-h span { font-size: 12.5px; opacity: .75; }
   .scene { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .scena-az { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: flex-end; }
+  .rq-cmd { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .rq-b { font: 700 12px var(--font-display); letter-spacing: .05em; text-transform: uppercase; border-radius: 4px; padding: 5px 10px; cursor: pointer; white-space: nowrap; border: 1px solid currentColor; background: transparent; color: inherit; }
+  .rq-b.go { background: #ff8a7a; color: var(--ink, #1a1612); border-color: #ff8a7a; }
+  .rq-b.no { opacity: .85; }
+  .rq-b:disabled { opacity: .5; cursor: default; }
+  .tip .rq-b.no, .tip .rq-b { color: var(--ink, #1a1612); }
+  @media (max-width: 640px) { .scena { grid-template-columns: auto minmax(0, 1fr); } .scena-az { grid-column: 1 / -1; justify-content: flex-start; } }
   .scena { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; border-top: 1px dashed color-mix(in srgb, var(--paper) 22%, transparent); padding-top: 8px; }
   .scena .ciak-n { font: 500 11px var(--font-mono); letter-spacing: .08em; color: #ff8a7a; white-space: nowrap; }
   .scena .tt { font: 600 17px/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .03em; overflow-wrap: anywhere; }
@@ -769,21 +777,68 @@
   const fattaRif = (rif) => { const r = ultima((x) => x.rif === rif); return !!r && r.stato === 'Fatto'; };
   const nascosti = (id, n) => { const e = $(id + '-n'); if (e) e.textContent = n && !$(id).checked ? ' ' + n + (n === 1 ? ' fatta nascosta' : ' fatte nascoste') : ''; };
 
-  async function avvia(id) {
+  /* Avvio delle sessioni (10/12/2026): al massimo una fire_trigger ogni 20 secondi da questa pagina, perché dopo ~5 chiamate
+     di fila il servizio risponde "temporaneamente non disponibile" e le richieste restavano "Avviata" senza sessione.
+     Le richieste in più restano In coda: ogni sessione che finisce avvia la successiva (passa il testimone). */
+  let ultimoAvvio = 0;
+  const avvioInPausa = () => Date.now() - ultimoAvvio < 20e3;
+  async function avvia(id, forza) {
     const ref = state.db.collection('richieste').doc(id);
-    if (!state.mcp || !TRIGGER()) { try { await ref.update({ passo: 'Partirà con il prossimo giro programmato: avvio immediato non configurato.' }); } catch (e) {} return; }
+    if (!state.mcp || !TRIGGER()) { try { await ref.update({ passo: 'In coda: la prende la prossima sessione libera (o il prossimo giro programmato).' }); } catch (e) {} return; }
+    if (!forza && avvioInPausa()) { try { await ref.update({ passo: 'In coda: parte appena si libera una sessione' }); } catch (e) {} return; }
     try {
+      ultimoAvvio = Date.now();
       await state.mcp.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: TRIGGER() });
-      await ref.update({ avviata_il: new Date().toISOString(), passo: 'Avviata: la sessione parte tra poco' });
+      await ref.update({ avviata_il: new Date().toISOString(), passo: 'Avviata: la sessione parte tra poco', avvio_fallito: '' });
     } catch (e) {
       const code = e && e.code;
       const msg = code === 'approval_required' ? 'Serve il tuo permesso per avviare il lavoro: premi "Riprova avvio" e consenti.'
         : code === 'server_not_connected' ? 'Connettore Claude Code Remote non collegato: partirà con il prossimo giro programmato.'
         : code === 'not_in_manifest' ? 'Avvio immediato non consentito in questa vista: partirà con il prossimo giro programmato.'
         : code === 'needs_reauth' ? 'Ricollega Claude Code Remote nelle impostazioni dei connettori: intanto partirà con il prossimo giro programmato.'
-        : 'Avvio immediato non riuscito: partirà con il prossimo giro programmato.';
+        : 'Avvio immediato non riuscito: la prende la prossima sessione libera (o il prossimo giro programmato).';
       try { await ref.update({ passo: msg, avvio_fallito: code || 'errore' }); } catch (x) {}
     }
+  }
+
+  /* Stato vero di una richiesta aperta (10/12/2026): "non partita" se nessuna sessione l ha presa entro 15 minuti,
+     "forse ferma" se in lavorazione senza novità da 3 ore, "aspetta" se ha non_prima_del futuro. */
+  const oggiIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  function salute(q) {
+    const t = (x) => Date.parse(x || '') || 0, ora = Date.now();
+    if (q.non_prima_del && String(q.non_prima_del).slice(0, 10) > oggiIso()) return 'aspetta';
+    if (q.stato === 'In coda') return ora - Math.max(t(q.rilanciata_il), t(q.avviata_il), t(q.creata_il)) > 15 * 60e3 ? 'nonpartita' : 'ok';
+    if (q.stato === 'In lavorazione') return ora - Math.max(t(q.iniziata_il), t(q.rilanciata_il), t(q.aggiornato_il)) > 3 * 3600e3 ? 'ferma' : 'ok';
+    return 'ok';
+  }
+  /* Rilancia: rimette la richiesta in testa alla coda (rilanciata_il) e avvia una sessione. Annulla: chiude la richiesta, il consiglio resta Da fare. */
+  async function rilanciaRichiesta(q) {
+    const ref = state.db.collection('richieste').doc(q.id), ora = new Date().toISOString();
+    await ref.update({ stato: 'In coda', rilanciata_il: ora, passo: 'Rilanciata dalla dashboard', iniziata_il: '', sessione_precedente: q.sessione || '', sessione: '', avvio_fallito: '' });
+    await avvia(q.id, true);
+  }
+  async function annullaRichiesta(q) {
+    const ora = new Date().toISOString();
+    await state.db.collection('richieste').doc(q.id).update({ stato: 'Annullata', passo: 'Annullata dalla dashboard', esito: 'Annullata dalla dashboard: il consiglio resta da fare e puoi riavviarlo quando vuoi.', annullata_il: ora, finita_il: ora });
+  }
+  function comandiRichiesta(q) {
+    const box = el('span', { className: 'rq-cmd' });
+    if (!state.canWrite || !inCorso(q)) return box;
+    const sal = salute(q);
+    if (q.stato === 'In coda' || sal === 'ferma') {
+      const b = el('button', { type: 'button', className: 'rq-b go', textContent: sal === 'aspetta' ? 'Avvia ora' : 'Rilancia', title: sal === 'aspetta' ? 'Parte subito, senza aspettare la data' : 'Fa partire adesso una sessione per questa richiesta' });
+      b.addEventListener('click', async () => { b.disabled = true; b.textContent = 'Avvio…'; try { if (sal === 'aspetta') await state.db.collection('richieste').doc(q.id).update({ non_prima_del: '' }); await rilanciaRichiesta(q); } catch (e) { b.disabled = false; b.textContent = 'Rilancia'; } });
+      box.append(b);
+    }
+    const a = el('button', { type: 'button', className: 'rq-b no', textContent: 'Annulla', title: 'Toglie la richiesta dalla coda; il consiglio resta da fare' });
+    let armato = false;
+    a.addEventListener('click', async () => {
+      if (!armato) { armato = true; a.textContent = 'Sicuro? Annulla'; setTimeout(() => { armato = false; a.textContent = 'Annulla'; }, 4000); return; }
+      a.disabled = true; a.textContent = 'Annullo…';
+      try { await annullaRichiesta(q); } catch (e) { a.disabled = false; a.textContent = 'Annulla'; }
+    });
+    box.append(a);
+    return box;
   }
 
   async function richiedi(tipo, campi) {
@@ -1661,7 +1716,15 @@
     const box = $('sigira'), ul = $('scene'); ul.replaceChildren();
     box.classList.toggle('vuoto', !rows.length);
     const lav = rows.filter((q) => q.stato === 'In lavorazione').length;
-    $('sigira-s').textContent = rows.length ? lav + (lav === 1 ? ' scena in lavorazione' : ' scene in lavorazione') + ' · ' + (rows.length - lav) + ' in coda' : 'Nessuna scena in corso.';
+    const bloccate = rows.filter((q) => ['nonpartita', 'ferma'].includes(salute(q)));
+    $('sigira-s').textContent = rows.length ? lav + (lav === 1 ? ' scena in lavorazione' : ' scene in lavorazione') + ' · ' + (rows.length - lav) + ' in coda' + (bloccate.length ? ' · ' + bloccate.length + ' da sbloccare' : '') : 'Nessuna scena in corso.';
+    const vecchio = $('sigira-riavvia'); if (vecchio) vecchio.remove();
+    if (bloccate.length && state.canWrite) {
+      /* Riavvia la coda: una sola sessione (non una per richiesta); le altre le avvia lei passando il testimone. */
+      const b = el('button', { type: 'button', className: 'rq-b go', id: 'sigira-riavvia', textContent: 'Riavvia la coda', title: 'Avvia una sessione: prende la prima richiesta e, finita, avvia la successiva' });
+      b.addEventListener('click', async () => { b.disabled = true; b.textContent = 'Avvio…'; try { await rilanciaRichiesta(bloccate.find((q) => q.stato === 'In coda') || bloccate[0]); b.textContent = 'Avviata'; } catch (e) { b.disabled = false; b.textContent = 'Riavvia la coda'; } });
+      $('sigira-s').after(b);
+    }
     rows.forEach((q, i) => {
       const m = /^consigli\/(.+)$/.exec(q.rif || '');
       const c = m ? state.consigli.find((x) => x.id === m[1]) : null;
@@ -1670,11 +1733,14 @@
       if (q.progetto && q.progetto !== 'tutti') meta.append(sito(prog(q.progetto)));
       meta.append(el('span', { textContent: TIPO_NOME[q.tipo] || q.tipo }));
       if (q.origine === 'ciclo') meta.append(el('span', { className: 'tagc', textContent: 'ciclo' }));
-      const ferma = Date.now() - new Date(q.iniziata_il || q.avviata_il || q.creata_il || Date.now()).getTime() > 3 * 3600e3;
-      if (ferma) meta.append(el('span', { className: 'tagc', style: 'color:#ffb84d', textContent: 'forse ferma', title: 'Nessuna novità da più di 3 ore: il prossimo giro programmato la riprende' }));
-      meta.append(el('span', { textContent: (q.stato === 'In lavorazione' ? (q.passo || 'In lavorazione') : 'In coda') + ' · ' + daQuanto(q.iniziata_il || q.avviata_il || q.creata_il) }));
-      const link = q.sessione && /^https:\/\/claude\.ai\//.test(q.sessione) ? el('a', { href: q.sessione, target: '_blank', rel: 'noopener', textContent: 'apri la chat' }) : el('span');
-      ul.append(el('li', { className: 'scena' }, [el('span', { className: 'ciak-n', textContent: (q.stato === 'In lavorazione' ? '● REC ' : '○ ') + 'take ' + (i + 1) }), el('div', {}, [el('div', { className: 'tt', textContent: titolo }), meta]), link]));
+      const sal = salute(q);
+      if (sal === 'ferma') meta.append(el('span', { className: 'tagc', style: 'color:#ffb84d', textContent: 'forse ferma', title: 'In lavorazione senza novità da più di 3 ore: premi Rilancia, oppure la riprende la prossima sessione' }));
+      if (sal === 'nonpartita') meta.append(el('span', { className: 'tagc', style: 'color:#ffb84d', textContent: 'non partita', title: 'Nessuna sessione l ha ancora presa: la avvia la prossima sessione che finisce, oppure premi Rilancia' }));
+      if (sal === 'aspetta') meta.append(el('span', { className: 'tagc', textContent: 'parte dal ' + dataIt(String(q.non_prima_del).slice(0, 10)), title: 'Aspetta una data (esperimento in corso o dato esterno): parte da sola quel giorno' }));
+      meta.append(el('span', { textContent: (q.stato === 'In lavorazione' ? (q.passo || 'In lavorazione') : (q.passo && q.passo !== 'In coda' ? q.passo : 'In coda')) + ' · ' + daQuanto(q.iniziata_il || q.rilanciata_il || q.avviata_il || q.creata_il) }));
+      const fine = el('div', { className: 'scena-az' }, [comandiRichiesta(q)]);
+      if (q.sessione && /^https:\/\/claude\.ai\//.test(q.sessione)) fine.append(el('a', { href: q.sessione, target: '_blank', rel: 'noopener', textContent: 'apri la chat' }));
+      ul.append(el('li', { className: 'scena' }, [el('span', { className: 'ciak-n', textContent: (q.stato === 'In lavorazione' ? '● REC ' : '○ ') + 'take ' + (i + 1) }), el('div', {}, [el('div', { className: 'tt', textContent: titolo }), meta]), fine]));
     });
   }
   function lavori() {
@@ -1923,7 +1989,7 @@
       c.append(meta, el('h3', { textContent: r.titolo }), el('p', { className: 'why', textContent: r.dettaglio || '' }));
       /* Esito ben visibile: cosa ha fatto o verificato Claude l'ultima volta. */
       let titolo = '', testo = r.esito || '', col = 'var(--muted)';
-      if (rq && inCorso(rq)) { titolo = rq.tipo === 'verifica_manuale' ? 'Claude sta verificando…' : 'Claude ci sta lavorando…'; testo = rq.passo && rq.passo !== 'In coda' ? rq.passo : 'Parte entro un paio di minuti.'; col = 'var(--warn)'; }
+      if (rq && inCorso(rq)) { const sl = salute(rq); titolo = sl === 'aspetta' ? 'In coda, parte dal ' + dataIt(String(rq.non_prima_del).slice(0, 10)) : sl === 'nonpartita' ? 'In coda, non ancora partita' : sl === 'ferma' ? 'Forse ferma' : rq.stato === 'In coda' ? 'In coda' : rq.tipo === 'verifica_manuale' ? 'Claude sta verificando…' : 'Claude ci sta lavorando…'; testo = sl === 'nonpartita' ? 'La avvia la prossima sessione che finisce. Se hai fretta premi Rilancia.' : rq.passo && rq.passo !== 'In coda' ? rq.passo : 'Parte appena si libera una sessione.'; col = 'var(--warn)'; }
       else if (r.stato === 'Fatto') { titolo = rq && rq.tipo === 'verifica_manuale' ? '✓ Verificato da Claude' : '✓ Fatto'; testo = (rq && rq.esito) || r.esito || ''; col = 'var(--ok)'; }
       else if (r.stato === 'Da fare a mano') { titolo = rq && rq.tipo === 'verifica_manuale' ? '✗ Non ancora completo' : 'Tocca a te'; testo = r.esito || (rq && rq.esito) || ''; col = 'var(--warn)'; }
       else if (r.stato === 'Scartato') { titolo = 'Scartato'; }
@@ -1932,7 +1998,8 @@
       if (titolo || testo) { const e = el('div', { className: 'esito' }, [titolo ? el('b', { textContent: titolo }) : null, testo ? document.createTextNode(testo) : null, cr ? el('div', { className: 'small', textContent: cr }) : null].filter(Boolean)); e.style.setProperty('--ec', col); c.append(e); }
       const acts = el('div', { className: 'acts' });
       if (rq && inCorso(rq)) {
-        /* niente pulsanti mentre lavora */
+        /* mentre lavora: solo Rilancia (se non partita o ferma) e Annulla */
+        acts.append(comandiRichiesta(rq));
       } else if (aperti(r)) {
         /* Sempre gli stessi pulsanti: Applica (se si fa da repository), L'ho fatto, Apri la chat, Spiegami come, Scarta. */
         const campi = { progetto: r.progetto, rif: 'consigli/' + r.id, testo: r.titolo };

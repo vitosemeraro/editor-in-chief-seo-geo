@@ -191,6 +191,21 @@ the declared db rule in `dashboard/README.md` limits writes to editors.
 | esito, link, sessione | result, public link, link to the conversation that did the work, where the owner can reply |
 | blocco | optional, for `Da fare a mano` / `Da approvare`: who the job waits on. `claude` (nothing left for the owner: the agent closes it), `desk` (the owner's computer must be on, e.g. a signed-in browser), `decisione` (an owner decision), `esterno` (outside block). Without it the dashboard infers it from `esito`. Also accepted on `consigli`. |
 | creata_il, avviata_il, iniziata_il, finita_il | ISO times |
+| non_prima_del | optional `YYYY-MM-DD`: the request waits in the queue until that day (a running experiment or external data), then starts by itself. The dashboard shows "starts on …" and an "Avvia ora" button |
+| rilanciata_il, sessione_precedente | written by the Restart button: restarted requests are taken first; the old conversation link is kept |
+| annullata_il | written by the Cancel button (stato `Annullata`); the linked tip stays to do |
+| avvio_fallito | the start call failed (`tool_error`, `approval_required`, …): the next session that finishes or the scheduled run takes it |
+
+Queue health (since 0.37.0): a request `In coda` that no session took within 15 minutes shows "non partita"
+and one `In lavorazione` with no news for 3 hours shows "forse ferma"; both get **Restart** and **Cancel**,
+and the Si gira strip gets **Riavvia la coda** (one session, which then passes the baton). The page fires at
+most one session every 20 seconds.
+
+## editor/run-{YYYYMMDD}: daily lock of the scheduled run
+
+Created with op set and no if_version by the session that does the scheduled run (fields creato_il,
+sessione). Any other session that finds it already there is a request session. Prevents the scheduled run
+from running twice when sessions fired by it believe they are the scheduled run.
 | crediti_openseo, costo_usd, token_output, token_totali | optional usage, shown in the log |
 | origine | optional: `quota avanzata` when created by the spare-capacity routine |
 | contesto | `task_force` only: snapshot of the site card when the button was pressed (stato, voto, clic/impressioni/ctr/posizione `_28g` and `_prev`, sessioni, visite_7g_cloudflare, richieste_28g, conversioni_28g, lettura, note, periodo, dati_del) |

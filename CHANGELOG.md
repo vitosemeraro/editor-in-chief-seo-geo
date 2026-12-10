@@ -7,6 +7,28 @@ change to the database schema bumps the minor version, a fix bumps the patch.
 Every change comes from the private dashboard the author uses daily on 4 real sites, generalized before
 it lands here.
 
+## [0.37.0] - 2026-12-10
+
+### Added
+- **Restart and Cancel on every queued or stuck request**, in the "Si gira" strip and on the tip cards. A request
+  that no session took within 15 minutes shows "non partita", one in progress with no news for 3 hours shows
+  "forse ferma", one waiting for a date shows "parte dal …" with an "Avvia ora" button. Cancel asks for a second
+  click and leaves the tip to do. "Riavvia la coda" starts a single session when something is stuck.
+- `prompts/run-requests.md` step 1d, **pass the baton**: every session that closes a request starts the next one
+  (at most 2), so the queue drains by itself instead of waiting for the next morning.
+
+### Fixed
+- The scheduled run could start several times: sessions it fired believed they were the scheduled run too and
+  fired more sessions. The role is now decided by a daily lock (`editor/run-<YYYYMMDD>`, created without
+  if_version), and the scheduled run starts at most 3 sessions, 20 seconds apart.
+- Requests stuck on "Started: the session begins shortly" for a day: fire_trigger answers "temporarily
+  unavailable" after about 5 quick calls. The page now fires at most one session every 20 seconds and leaves the
+  rest to the baton; the continuous cycle no longer stops because it sees queued requests.
+
+### Schema
+- `richieste`: `non_prima_del`, `rilanciata_il`, `sessione_precedente`, `annullata_il`; new lock document
+  `editor/run-<YYYYMMDD>`.
+
 ## [0.36.0] - 2026-12-03
 
 ### Added
@@ -512,6 +534,7 @@ it lands here.
   schema, dashboard that starts empty, modular data sources (Search Console required), deploy examples
   for Firebase, Netlify, Vercel and FTPS, link checker, secret scan and config validator in CI.
 
+[0.37.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.33.0...v0.34.0

@@ -3,6 +3,25 @@
 # Status values are translated consistently in code and data, so the demo keeps working in every language.
 
 T = {
+    'temporaneamente non disponibile': ('temporarily unavailable', 'temporalmente no disponible', 'temporairement indisponible'),
+    'Annullata dalla dashboard: il consiglio resta da fare e puoi riavviarlo quando vuoi.': ('Cancelled from the dashboard: the tip stays to do and you can restart it any time.', 'Cancelada desde el panel: la sugerencia sigue pendiente y puedes reiniciarla cuando quieras.', 'Annulée depuis le tableau de bord : la recommandation reste à faire et tu peux la relancer quand tu veux.'),
+    'Annullata dalla dashboard': ('Cancelled from the dashboard', 'Cancelada desde el panel', 'Annulée depuis le tableau de bord'),
+    'Rilanciata dalla dashboard': ('Restarted from the dashboard', 'Relanzada desde el panel', 'Relancée depuis le tableau de bord'),
+    'Aspetta una data (esperimento in corso o dato esterno): parte da sola quel giorno': ('Waiting for a date (running experiment or external data): starts by itself that day', 'Espera una fecha (experimento en curso o dato externo): arranca sola ese día', 'Attend une date (expérience en cours ou donnée externe) : démarre seule ce jour-là'),
+    'Avvia una sessione: prende la prima richiesta e, finita, avvia la successiva': ('Starts one session: it takes the first request and, when done, starts the next', 'Inicia una sesión: toma la primera solicitud y, al terminar, inicia la siguiente', 'Lance une session : elle prend la première demande et, une fois finie, lance la suivante'),
+    'Avvio immediato non riuscito: la prende la prossima sessione libera (o il prossimo giro programmato).': ('Immediate start failed: the next free session (or the next scheduled run) picks it up.', 'No se pudo iniciar ahora: la toma la próxima sesión libre (o la próxima ejecución programada).', 'Démarrage immédiat impossible : la prochaine session libre (ou le prochain passage programmé) la prend.'),
+    'Fa partire adesso una sessione per questa richiesta': ('Starts a session for this request now', 'Inicia ahora una sesión para esta solicitud', 'Lance maintenant une session pour cette demande'),
+    'In coda, non ancora partita': ('Queued, not started yet', 'En cola, aún no iniciada', 'En file, pas encore démarrée'),
+    'In coda: la prende la prossima sessione libera (o il prossimo giro programmato).': ('Queued: the next free session (or the next scheduled run) picks it up.', 'En cola: la toma la próxima sesión libre (o la próxima ejecución programada).', 'En file : la prochaine session libre (ou le prochain passage programmé) la prend.'),
+    'In coda: parte appena si libera una sessione': ('Queued: starts as soon as a session is free', 'En cola: arranca en cuanto haya una sesión libre', "En file : démarre dès qu'une session se libère"),
+    'In lavorazione senza novità da più di 3 ore: premi Rilancia, oppure la riprende la prossima sessione': ('In progress with no news for over 3 hours: press Restart, or the next session picks it up', 'En curso sin novedades desde hace más de 3 horas: pulsa Relanzar, o la retoma la próxima sesión', 'En cours sans nouvelles depuis plus de 3 heures : appuie sur Relancer, ou la prochaine session la reprend'),
+    'La avvia la prossima sessione che finisce. Se hai fretta premi Rilancia.': ('The next session that finishes starts it. In a hurry? Press Restart.', 'La inicia la próxima sesión que termine. Si tienes prisa, pulsa Relanzar.', 'La prochaine session qui se termine la lance. Pressé ? Appuie sur Relancer.'),
+    'Nessuna sessione l ha ancora presa: la avvia la prossima sessione che finisce, oppure premi Rilancia': ('No session has taken it yet: the next session that finishes starts it, or press Restart', 'Ninguna sesión la ha tomado aún: la inicia la próxima que termine, o pulsa Relanzar', "Aucune session ne l'a encore prise : la prochaine qui se termine la lance, ou appuie sur Relancer"),
+    'Parte appena si libera una sessione.': ('Starts as soon as a session is free.', 'Arranca en cuanto haya una sesión libre.', "Démarre dès qu'une session se libère."),
+    'Parte subito, senza aspettare la data': ('Starts now, without waiting for the date', 'Arranca ya, sin esperar la fecha', 'Démarre tout de suite, sans attendre la date'),
+    'Riavvia la coda': ('Restart the queue', 'Reiniciar la cola', 'Relancer la file'),
+    'Toglie la richiesta dalla coda; il consiglio resta da fare': ('Removes the request from the queue; the tip stays to do', 'Quita la solicitud de la cola; la sugerencia sigue pendiente', 'Retire la demande de la file ; la recommandation reste à faire'),
+    'non partita': ('not started', 'no iniciada', 'pas démarrée'),
     # ---------- Crediti OpenSEO sempre in vista (0.36.0) ----------
     'Crediti OpenSEO': ('OpenSEO credits', 'Créditos OpenSEO', 'Crédits OpenSEO'),
     'Letti ': ('Read ', 'Leídos ', 'Lus '),

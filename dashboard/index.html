@@ -591,7 +591,7 @@
 
   <section class="card" id="consigli">
     <div class="card-head"><div><h2>Note di redazione</h2><p><b>I consigli per migliorare.</b> Azioni concrete tratte dai dati, dalla più utile. "Applica ora" fa la modifica sul sito: i siti in modalità automatica vengono pubblicati direttamente, gli altri ricevono una bozza da approvare. Sui consigli "a mano" c'è "Sono online, procedi": Claude fa il passo dal browser del tuo PC, dove sei già collegato (per esempio Google Business). Su ogni consiglio: "Rimanda di una settimana" lo toglie dalla lista e dal ciclo continuo per 7 giorni, "Spiegami come" scrive qui i passi, "Apri la chat" apre una conversazione solo su quel consiglio, "L'ho fatto" chiede a Claude di verificarlo.</p></div><span class="status" id="cons-stato" aria-live="polite"></span></div>
-    <div class="toolbar"><div class="chips" id="cons-tipo" role="group" aria-label="Filtra per tipo"></div><label><input type="checkbox" id="cons-fatti"> mostra fatti (anche scartati)</label><label><input type="checkbox" id="cons-rinv"> mostra rimandati</label><span id="cons-conta"></span></div>
+    <div class="toolbar"><div class="chips" id="cons-tipo" role="group" aria-label="Filtra per tipo"></div><label><input type="checkbox" id="cons-fatti"> mostra fatti (anche scartati)</label><label><input type="checkbox" id="cons-rinv"> mostra in attesa e rimandati</label><span id="cons-conta"></span></div>
     <div class="tips" id="cons-box"><p class="empty">Carico i consigli…</p></div>
   </section>
 
@@ -762,7 +762,11 @@
   const lunedi = (d) => { const x = new Date(d + 'T12:00:00'); const g = (x.getDay() + 6) % 7; x.setDate(x.getDate() - g); return iso(x); };
   const piuGiorni = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return iso(x); };
   /* Rimandato: campo rimandato_al (AAAA-MM-GG) su consigli e richieste. Fino a quel giorno escluso il lavoro resta fuori da liste, lavagna e ciclo continuo. */
-  const rimandato = (x) => !!(x && x.rimandato_al && String(x.rimandato_al).slice(0, 10) > oggi);
+  const rimandatoAl = (x) => !!(x && x.rimandato_al && String(x.rimandato_al).slice(0, 10) > oggi);
+  /* In attesa (10/12/2026): un consiglio con non_prima_del futuro
+     (esperimento in corso o dato esterno) sparisce dalle liste come un rimandato e torna da solo quel giorno. */
+  const inAttesa = (x) => !!(x && x.non_prima_del && String(x.non_prima_del).slice(0, 10) > oggi && !['Fatto', 'Scartato'].includes(x.stato));
+  const rimandato = (x) => rimandatoAl(x) || inAttesa(x);
   const prog = (id) => state.progetti.find((p) => p.id === id) || { id, nome: id, colore: 'var(--muted)' };
   const visibile = (pid) => state.filtro === 'tutti' || state.filtro === pid;
   const say = (t) => { $('stato-salvataggio').textContent = t; };
@@ -1297,7 +1301,7 @@
     try { await state.db.collection(coll).doc(id).update(patch); return true; } catch (e) { return false; }
   }
   function bottoneRinvia(coll, x, cls) {
-    const on = !rimandato(x);
+    const on = !rimandatoAl(x);
     const b = el('button', { type: 'button', className: cls || 'btn sm icon rinvia', textContent: on ? 'Rimanda di una settimana' : 'Riprendi ora', disabled: !state.db || !state.canWrite,
       title: on ? 'Toglilo dalle liste e dal ciclo continuo fino al ' + dataIt(piuGiorni(oggi, 7)) + ': poi torna da solo' : 'Rimandato fino al ' + dataIt(String(x.rimandato_al).slice(0, 10)) + ': riportalo subito tra le cose da fare' });
     b.addEventListener('click', async (e) => { e.stopPropagation(); b.disabled = true; b.textContent = on ? 'Rimando…' : 'Riprendo…'; const ok = await rinvia(coll, x.id, on); if (!ok) { b.disabled = false; b.textContent = 'Non salvato: riprova'; } });
@@ -1976,7 +1980,7 @@
       .sort((a, b) => (inLista(b) - inLista(a)) || (rimandato(a) - rimandato(b)) || (verificato(b) - verificato(a)) || (aperti(b) - aperti(a)) || (punteggio(b) - punteggio(a)) || ((IMP[a.impatto] ?? 3) - (IMP[b.impatto] ?? 3)) || ((prog(a.progetto).ordine || 0) - (prog(b.progetto).ordine || 0)));
     const nAperti = tutti.filter(aperti).length;
     const nRinv = tutti.filter((r) => aperti(r) && rimandato(r)).length;
-    $('cons-conta').textContent = (nAperti - nRinv) + ' da fare · ' + (nRinv ? nRinv + (nRinv === 1 ? ' rimandato' : ' rimandati') + ' di una settimana · ' : '') + (tutti.length - nAperti) + ' fatti o scartati';
+    $('cons-conta').textContent = (nAperti - nRinv) + ' da fare · ' + (nRinv ? nRinv + ' in attesa o rimandati (tornano da soli) · ' : '') + (tutti.length - nAperti) + ' fatti o scartati';
     if (!rows.length) { box.append(el('p', { className: 'empty', textContent: state.consigli.length ? 'Nessun consiglio con questo filtro.' : 'I consigli arrivano con "Verifica e consiglia".' })); return; }
     for (const r of rows) {
       const p = prog(r.progetto);
@@ -1985,7 +1989,8 @@
       const meta = el('div', { className: 'meta' }, [sito(p), tag(r.tipo || 'SEO', true), el('span', { className: 'pill ' + (r.impatto === 'Alto' ? 'bad' : r.impatto === 'Medio' ? 'warn' : 'muted'), textContent: 'impatto ' + (r.impatto || '—').toLowerCase() }), el('span', { className: 'pill muted', textContent: 'sforzo ' + (r.sforzo || 'medio').toLowerCase() }), el('span', { textContent: r.come === 'A mano' ? 'a mano' : 'automatico' })]);
       if (aperti(r) && punteggio(r) >= 3) meta.prepend(el('span', { className: 'pill ok', textContent: '★ Priorità alta' }));
       if (r.stato && r.stato !== 'Da fare') meta.append(el('span', { className: 'pill ' + (RQ_CLS[r.stato] || 'muted'), textContent: r.stato }));
-      if (aperti(r) && rimandato(r)) meta.append(el('span', { className: 'pill muted', textContent: 'rimandato al ' + dataIt(String(r.rimandato_al).slice(0, 10)) }));
+      if (aperti(r) && rimandatoAl(r)) meta.append(el('span', { className: 'pill muted', textContent: 'rimandato al ' + dataIt(String(r.rimandato_al).slice(0, 10)) }));
+      else if (aperti(r) && inAttesa(r)) meta.append(el('span', { className: 'pill muted', textContent: 'torna il ' + dataIt(String(r.non_prima_del).slice(0, 10)), title: 'Aspetta un esperimento in corso o un dato esterno: riappare da solo quel giorno' }));
       c.append(meta, el('h3', { textContent: r.titolo }), el('p', { className: 'why', textContent: r.dettaglio || '' }));
       /* Esito ben visibile: cosa ha fatto o verificato Claude l'ultima volta. */
       let titolo = '', testo = r.esito || '', col = 'var(--muted)';

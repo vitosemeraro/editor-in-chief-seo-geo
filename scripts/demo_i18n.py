@@ -3,6 +3,11 @@
 # Status values are translated consistently in code and data, so the demo keeps working in every language.
 
 T = {
+    'Aspetta un esperimento in corso o un dato esterno: riappare da solo quel giorno': ('Waiting for a running experiment or external data: it comes back by itself that day', 'Espera un experimento en curso o un dato externo: vuelve sola ese día', 'Attend une expérience en cours ou une donnée externe : revient seule ce jour-là'),
+    'torna il ': ('back on ', 'vuelve el ', 'revient le '),
+    'torna il': ('back on', 'vuelve el', 'revient le'),
+    ' in attesa o rimandati (tornano da soli) · ': (' waiting or snoozed (they come back by themselves) · ', ' en espera o pospuestas (vuelven solas) · ', ' en attente ou reportées (reviennent seules) · '),
+    ' mostra in attesa e rimandati': (' show waiting and snoozed', ' mostrar en espera y pospuestas', ' afficher en attente et reportées'),
     'temporaneamente non disponibile': ('temporarily unavailable', 'temporalmente no disponible', 'temporairement indisponible'),
     'Annullata dalla dashboard: il consiglio resta da fare e puoi riavviarlo quando vuoi.': ('Cancelled from the dashboard: the tip stays to do and you can restart it any time.', 'Cancelada desde el panel: la sugerencia sigue pendiente y puedes reiniciarla cuando quieras.', 'Annulée depuis le tableau de bord : la recommandation reste à faire et tu peux la relancer quand tu veux.'),
     'Annullata dalla dashboard': ('Cancelled from the dashboard', 'Cancelada desde el panel', 'Annulée depuis le tableau de bord'),

@@ -7,6 +7,14 @@ change to the database schema bumps the minor version, a fix bumps the patch.
 Every change comes from the private dashboard the author uses daily on 4 real sites, generalized before
 it lands here.
 
+## [0.37.1] - 2026-12-10
+
+### Changed
+- Tips with a future `non_prima_del` (waiting for a running experiment or external data) now leave the lists,
+  the slate counts and the continuous cycle like snoozed tips, and come back by themselves on that day. The
+  "show snoozed" checkbox becomes "show waiting and snoozed" and the card shows "back on …". Before, they stayed
+  among the tips to do with every button active, weeks before anything could be done.
+
 ## [0.37.0] - 2026-12-10
 
 ### Added
@@ -534,6 +542,7 @@ it lands here.
   schema, dashboard that starts empty, modular data sources (Search Console required), deploy examples
   for Firebase, Netlify, Vercel and FTPS, link checker, secret scan and config validator in CI.
 
+[0.37.1]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.34.0...v0.35.0

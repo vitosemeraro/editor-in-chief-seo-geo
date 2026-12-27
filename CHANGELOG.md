@@ -7,6 +7,17 @@ change to the database schema bumps the minor version, a fix bumps the patch.
 Every change comes from the private dashboard the author uses daily on 4 real sites, generalized before
 it lands here.
 
+## [0.38.0] - 2026-12-27
+
+### Added
+- Slow sites for experiments (`editor.experiments.slow_sites`). On a site with only a handful of clicks per
+  page, dozens of parallel experiments mostly end in ties and teach nothing. Per site you can now cap
+  experiments and campaigns per week, ask for a minimum number of clicks over 28 days, judge new experiments
+  over a longer window and space new-page campaigns, which start only once the previous campaign's pages are
+  indexed. A full weekly cap skips the turn instead of handing it to another site. Born from a rental site
+  where 51 closed experiments gave 42 "kept", mostly ties, and one extra lead, while many new guides had no
+  impressions at all.
+
 ## [0.37.1] - 2026-12-10
 
 ### Changed
@@ -542,6 +553,7 @@ it lands here.
   schema, dashboard that starts empty, modular data sources (Search Console required), deploy examples
   for Firebase, Netlify, Vercel and FTPS, link checker, secret scan and config validator in CI.
 
+[0.38.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/vitosemeraro/editor-in-chief-seo-geo/compare/v0.35.0...v0.36.0

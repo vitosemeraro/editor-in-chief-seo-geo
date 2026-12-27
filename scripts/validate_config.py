@@ -27,6 +27,11 @@ def main():
     exp = editor.get("experiments", {}) or {}
     need(isinstance(exp.get("min_clicks", 3), int) and isinstance(exp.get("window_days", 14), int),
          "editor.experiments.min_clicks and window_days must be integers")
+    slow = exp.get("slow_sites", {}) or {}
+    need(isinstance(slow, dict), "editor.experiments.slow_sites must be a mapping site_id -> settings")
+    for sid, v in (slow.items() if isinstance(slow, dict) else []):
+        for k in ("weekly_cap", "min_clicks_28d", "window_days", "campaign_every_days"):
+            need(isinstance((v or {}).get(k, 1), int), f"editor.experiments.slow_sites.{sid}.{k} must be an integer")
     need(isinstance(cfg.get("rules"), list), "rules must be a list")
     need(cfg.get("sources", {}).get("search_console", {}).get("provider") in ("openseo", "ahrefs"),
          "sources.search_console.provider must be openseo or ahrefs")

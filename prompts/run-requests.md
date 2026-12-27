@@ -204,7 +204,9 @@ session of its own.
   does not cover → question H2 with a short answer; (c) CTR under 60% of the typical CTR for its position →
   new title and description; (d) a map or table the query asks for (e.g. walking times to a place the page
   names). Add, do not rewrite the existing text. Quality check before pushing. Store it in `esperimenti`
-  with `tipo` = a|b|c|d. Esito: what changed, full URL, review date (avviato_il + window_days).
+  with `tipo` = a|b|c|d. Esito: what changed, full URL, review date (avviato_il + window_days). On a slow site, if the page
+  no longer has `min_clicks_28d` clicks or the weekly cap is full, close the request `Annullata` without
+  touching the site.
 - **campagna** (progetto, testo = an audience from `sites[].campaigns.audiences`, origine `ciclo`): a content
   campaign for one audience. No paid ads unless the owner asks and writes a budget.
   1. Research 5-15 real searches of that audience (keyword tool within `campaigns.max_credits`, else Search
@@ -280,6 +282,15 @@ schedule and found nothing queued), before the final message:
    matching its `pages` patterns (the offers the owner wants to sell first, e.g. two specific apartments);
    the other sites keep only the results-day experiment, and candidate pages need only 1 click or 30
    impressions:
+   Slow sites: for a site listed in `editor.experiments.slow_sites` (few clicks, so many parallel tests only
+   produce ties) its own settings win everywhere an experiment or campaign is created (this step, the
+   results-day experiment, `esperimento` requests): at most `weekly_cap` experiments and campaigns started in
+   the last 7 days (count `esperimenti` rows by avviato_il plus queued requests); a page needs at least
+   `min_clicks_28d` clicks in the last 28 days (the "1 click or 30 impressions" focus rule does not apply);
+   new experiments are judged after its `window_days` (older ones keep the window they started with); a
+   campaign at most every `campaign_every_days` days and only if the pages of the previous campaign are
+   indexed (`inspect_urls`). When the cap is full, skip to step 4 on that turn: do not hand the slot to
+   another site. New pages with no impressions get internal links and indexing, not more siblings.
    a. A campaign, for a site with `campaigns.audiences`, if it has none `In corso` started less than 3 days
       ago: doc_id `<site>-<YYYYMMDD>-campagna-<n>`, tipo `campagna`, testo = the audience whose last
       campaign is oldest (never run comes first).
@@ -329,7 +340,7 @@ Skip topics already published or scheduled in the next 30 days. Write `tema`, `k
 
 **Experiments** (only if `editor.experiments.enabled`). Experiments go into the pages that already work,
 never into new pages. On a results day, for each site with a page that has at least `min_clicks` clicks in
-the last 14 days:
+the last 14 days (slow sites: their `slow_sites` settings, within the weekly cap):
 - First close experiments older than `window_days`: compare clicks, impressions, CTR, position and key
   events with the stored baseline. Set `Tenuto` (better or equal) or `Tolto` (worse: revert the change).
 - Then start ONE experiment on that page, in this order: (a) clicks but no key events → change the

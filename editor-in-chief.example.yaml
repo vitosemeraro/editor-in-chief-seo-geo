@@ -23,6 +23,11 @@ editor:
                                      # results days); can be overridden from editor/stato.esperimenti_tetto_giorno
     focus: {}                        # optional: {sites: [my-site], pages: ["/apartment-a/", "monthly"]} = cycle
                                      # experiments and campaigns only there, to push the offers you care about most
+    slow_sites: {}                   # optional, for sites with too few clicks to judge many tests at once:
+                                     # {my-site: {weekly_cap: 2, min_clicks_28d: 3, window_days: 28,
+                                     #  campaign_every_days: 14}} = at most 2 experiments/campaigns a week,
+                                     # only on pages with 3+ clicks in 28 days, judged after 28 days, one new-page
+                                     # campaign every 14 days and only once the last one's pages are indexed
   spare_capacity:                    # optional nightly routine (prompts/spare-capacity.md)
     max_per_night: 3                 # automatic tips applied per night; the nightly caps are your reserve
     max_per_week: 15                 # weekly cap across all sites
